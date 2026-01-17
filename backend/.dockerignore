@@ -1,0 +1,6 @@
+**/.dockerignore
+**/.env
+**/bin
+**/obj
+**/TestResults
+.vs

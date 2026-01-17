@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # Banco de Dados Principal
+  mongo:
+    image: mongo:latest
+    container_name: hypesoft-mongo
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # Interface Visual para o MongoDB (Opcional, mas útil)
+  mongo-express:
+    image: mongo-express
+    container_name: hypesoft-mongo-express
+    restart: always
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: admin
+      ME_CONFIG_MONGODB_ADMINPASSWORD: password
+      ME_CONFIG_MONGODB_URL: mongodb://admin:password@mongo:27017/
+    depends_on:
+      - mongo
+
+  # Servidor de Autenticação
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    container_name: hypesoft-keycloak
+    command: start-dev
+    environment:
+      KC_DB: dev-file
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+
+  # API .NET
+  api:
+    container_name: hypesoft-api
+    build:
+      context: ./backend
+      dockerfile: src/Hypesoft.API/Dockerfile
+    ports:
+      - "5000:8080"
+    environment:
+      - ConnectionStrings__MongoDb=mongodb://admin:password@mongo:27017
+      - Keycloak__Authority=http://keycloak:8080/realms/hypesoft
+    depends_on:
+      - mongo
+      - keycloak
+
+volumes:
+  mongo_data:
+  keycloak_data:
